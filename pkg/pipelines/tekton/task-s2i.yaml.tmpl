@@ -58,6 +58,17 @@ spec:
       optional: true
   steps:
     - name: fetch-src
+{{- if .UseClusterResolver }}
+      ref:
+        resolver: cluster
+        params:
+          - name: kind
+            value: StepAction
+          - name: name
+            value: git-clone
+          - name: namespace
+            value: {{ .ClusterResolverNamespace }}
+{{- else }}
       ref:
         resolver: bundles
         params:
@@ -67,6 +78,7 @@ spec:
             value: StepAction
           - name: name
             value: git-clone
+{{- end }}
       when:
         - input: "$(params.GIT_REPOSITORY)"
           operator: notin

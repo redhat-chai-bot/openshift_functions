@@ -14,6 +14,18 @@ var (
 	DeployerImage string
 	ScaffoldImage string
 	S2IImage      string
+	// TaskResolver controls how the git-clone StepAction is resolved.
+	// Valid values:
+	//   "bundles" (default) - upstream bundle resolver from ghcr.io
+	//   "cluster" - Tekton cluster resolver (uses ClusterResolverNamespace)
+	// Set via ldflags for disconnected/productized builds:
+	//   -ldflags "-X knative.dev/func/pkg/pipelines/tekton.TaskResolver=cluster"
+	TaskResolver = "bundles"
+	// ClusterResolverNamespace is the namespace where the cluster resolver
+	// looks for the git-clone StepAction. Only used when TaskResolver == "cluster".
+	// Set via ldflags:
+	//   -ldflags "-X knative.dev/func/pkg/pipelines/tekton.ClusterResolverNamespace=openshift-pipelines"
+	ClusterResolverNamespace = "openshift-pipelines"
 	//go:embed task-buildpack.yaml.tmpl
 	buildpackTaskTemplate string
 	//go:embed task-s2i.yaml.tmpl
@@ -56,7 +68,9 @@ func getTask(t string) string {
 	var buff bytes.Buffer
 	err = tmpl.Execute(&buff, &struct {
 		DeployerImage, ScaffoldImage, S2IImage string
-	}{DeployerImage, ScaffoldImage, S2IImage})
+		UseClusterResolver                     bool
+		ClusterResolverNamespace               string
+	}{DeployerImage, ScaffoldImage, S2IImage, TaskResolver == "cluster", ClusterResolverNamespace})
 	if err != nil {
 		panic(err)
 	}
